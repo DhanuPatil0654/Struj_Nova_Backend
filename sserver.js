@@ -125,6 +125,20 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => console.log('CMS client disconnected'));
 });
 
+
+
+// --- Health Check Endpoint ---
+app.get('/check-server', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: '🚀 Struj Nova Backend Server is running fine!',
+    httpServer: `http://${localIP}:${PORT_HTTP}`,
+    wsServer: `ws://${localIP}:${PORT_WS}`
+  });
+});
+
+
+
 // --- Remote Start API ---
 app.post('/start-charging', (req, res) => {
   const { chargerIP, idTag = "CMS_REMOTE_USER", connectorId = 1 } = req.body;
