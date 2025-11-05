@@ -1,4 +1,12 @@
 {
+  "name": "struj_nova_backend-server",
+  "version": "1.0.0",
+  "main": "sserver.js",
+  "scripts": {
+    "start": "node sserver.js",
+    "dev": "nodemon sserver.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
   "dependencies": {
     "ajv": "^8.17.1",
     "dotenv": "^17.2.3",
@@ -9,17 +17,11 @@
     "uuid": "^13.0.0",
     "ws": "^8.18.3"
   },
-  "name": "struj_nova_backend-server",
-  "version": "1.0.0",
-  "main": "sserver.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "devDependencies": {
+    "nodemon": "^3.1.10"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
-  "devDependencies": {
-    "nodemon": "^3.1.10"
-  }
+  "description": ""
 }
