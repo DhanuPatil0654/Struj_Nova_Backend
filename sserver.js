@@ -41,76 +41,72 @@ ocppWSS.on('connection', (ws, req) => {
   // Store charger connection
   connectedChargers.set(chargerIP, ws);
 
-  ws.on('message', (message) => {
-    const msg = message.toString();
-    console.log('📩 Message from charger:', msg);
-    io.emit('charger-data', msg);
+ws.on('message', (message) => {
+  const msg = message.toString();
+  logEvent("📩 Raw Message From Charger", msg);
 
-    let data;
-    try {
-      data = JSON.parse(msg);
-    } catch (e) {
-      console.log("❌ Invalid OCPP message format");
-      return;
+  let data;
+  try {
+    data = JSON.parse(msg);
+  } catch (e) {
+    logEvent("❌ Invalid OCPP JSON", msg);
+    return;
+  }
+
+  const [messageTypeId, uniqueId, action, payload] = data;
+
+  if (messageTypeId === 2) {
+    switch (action) {
+
+      case "BootNotification":
+        logEvent("🚀 BootNotification", payload);
+        ws.send(JSON.stringify([
+          3, uniqueId,
+          { status: "Accepted", currentTime: new Date().toISOString(), interval: 300 }
+        ]));
+        break;
+
+      case "Heartbeat":
+        logEvent("💓 Heartbeat", {});
+        ws.send(JSON.stringify([
+          3, uniqueId,
+          { currentTime: new Date().toISOString() }
+        ]));
+        break;
+
+      case "StatusNotification":
+        logEvent("⚡ StatusNotification", payload);
+        ws.send(JSON.stringify([3, uniqueId, {}]));
+        break;
+
+      case "StartTransaction":
+        logEvent("⚡ StartTransaction", payload);
+        ws.send(JSON.stringify([
+          3, uniqueId,
+          { transactionId: 1, idTagInfo: { status: "Accepted" } }
+        ]));
+        break;
+
+      case "MeterValues":
+        logEvent("🔋 MeterValues", payload);
+        ws.send(JSON.stringify([3, uniqueId, {}]));
+        break;
+
+      case "StopTransaction":
+        logEvent("🛑 StopTransaction", payload);
+        ws.send(JSON.stringify([
+          3, uniqueId,
+          { idTagInfo: { status: "Accepted" } }
+        ]));
+        break;
+
+      default:
+        logEvent("⚠️ Unknown OCPP Action", { action, payload });
+        ws.send(JSON.stringify([4, uniqueId, "NotImplemented", {}, {}]));
     }
+  }
+});
 
-    // OCPP message format: [messageTypeId, uniqueId, action, payload]
-    const [messageTypeId, uniqueId, action, payload] = data;
-
-    if (messageTypeId === 2) {
-      switch (action) {
-        case "BootNotification":
-          console.log("🚀 BootNotification received:", payload);
-          ws.send(JSON.stringify([
-            3, uniqueId,
-            { status: "Accepted", currentTime: new Date().toISOString(), interval: 300 }
-          ]));
-          break;
-
-        case "Heartbeat":
-          console.log("💓 Heartbeat received");
-          ws.send(JSON.stringify([
-            3, uniqueId,
-            { currentTime: new Date().toISOString() }
-          ]));
-          break;
-
-        case "StatusNotification":
-          console.log("⚡ Status Update:", payload);
-          io.emit('charger-status', payload);
-          ws.send(JSON.stringify([3, uniqueId, {}]));
-          break;
-
-        case "StartTransaction":
-          console.log("⚡ Charging Started:", payload);
-          io.emit('charger-status', { status: 'charging', data: payload });
-          ws.send(JSON.stringify([
-            3, uniqueId,
-            { transactionId: 1, idTagInfo: { status: "Accepted" } }
-          ]));
-          break;
-
-        case "MeterValues":
-          console.log("🔋 MeterValues:", JSON.stringify(payload));
-          io.emit('charger-meter', payload);
-          ws.send(JSON.stringify([3, uniqueId, {}]));
-          break;
-
-        case "StopTransaction":
-          console.log("🛑 Charging Stopped:", payload);
-          io.emit('charger-status', { status: 'stopped', data: payload });
-          ws.send(JSON.stringify([
-            3, uniqueId,
-            { idTagInfo: { status: "Accepted" } }
-          ]));
-          break;
-
-        default:
-          console.log("⚠️ Unknown Action:", action);
-          ws.send(JSON.stringify([4, uniqueId, "NotImplemented", {}, {}]));
-      }
-    }
-  });
 
   ws.on('close', () => {
     connectedChargers.delete(chargerIP);
